@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe | AI Challenge</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #10172e, #202d50);
+    color: white;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 450px;
+    background: rgba(255,255,255,0.08);
+    padding: 30px 22px;
+    border-radius: 24px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.15);
+    box-shadow: 0 15px 45px rgba(0,0,0,0.3);
+}
+
+h1 {
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: #aab8d8;
+    margin-bottom: 25px;
+    font-size: 14px;
+}
+
+.badge {
+    display: inline-block;
+    background: #263b67;
+    color: #63d9ff;
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    margin-bottom: 20px;
+}
+
+.scoreboard {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 22px;
+}
+
+.score {
+    flex: 1;
+    background: rgba(255,255,255,0.08);
+    padding: 13px 5px;
+    border-radius: 13px;
+}
+
+.score h3 {
+    font-size: 12px;
+    color: #b9c7e5;
+    margin-bottom: 7px;
+}
+
+.score p {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.x-color { color: #56d9ff; }
+.o-color { color: #ff8ba7; }
+
+.status {
+    margin-bottom: 18px;
+    font-size: 17px;
+    font-weight: 600;
+    min-height: 25px;
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 22px;
+}
+
+.cell {
+    aspect-ratio: 1;
+    border: none;
+    border-radius: 15px;
+    background: #263657;
+    color: white;
+    font-size: 48px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.cell:hover:not(:disabled) {
+    background: #354c78;
+    transform: scale(1.04);
+}
+
+.cell:disabled {
+    cursor: default;
+}
+
+.cell.win {
+    background: #167d70;
+}
+
+.controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+select, .btn {
+    width: 100%;
+    padding: 13px;
+    border-radius: 11px;
+    border: none;
+    font-size: 14px;
+}
+
+select {
+    background: #263657;
+    color: white;
+}
+
+.btn {
+    background: linear-gradient(90deg, #4285ff, #7659ff);
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.footer {
+    color: #8495b8;
+    font-size: 12px;
+    margin-top: 22px;
+}
+
+@media(max-width:400px) {
+    h1 { font-size: 25px; }
+    .cell { font-size: 40px; }
+    .container { padding: 22px 15px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>⭕ Tic Tac Toe</h1>
+    <p class="subtitle">Challenge your intelligence against AI</p>
+
+    <div class="badge">⚡ POWERED BY MINIMAX AI</div>
+
+    <div class="scoreboard">
+
+        <div class="score">
+            <h3>YOU (X)</h3>
+            <p class="x-color" id="humanScore">0</p>
+        </div>
+
+        <div class="score">
+            <h3>DRAWS</h3>
+            <p id="drawScore">0</p>
+        </div>
+
+        <div class="score">
+            <h3>AI (O)</h3>
+            <p class="o-color" id="aiScore">0</p>
+        </div>
+
+    </div>
+
+    <div class="status" id="status">
+        Your turn! Make your move.
+    </div>
+
+    <div class="board">
+
+        <button class="cell" data-index="0"></button>
+        <button class="cell" data-index="1"></button>
+        <button class="cell" data-index="2"></button>
+        <button class="cell" data-index="3"></button>
+        <button class="cell" data-index="4"></button>
+        <button class="cell" data-index="5"></button>
+        <button class="cell" data-index="6"></button>
+        <button class="cell" data-index="7"></button>
+        <button class="cell" data-index="8"></button>
+
+    </div>
+
+    <div class="controls">
+
+        <select id="difficulty">
+            <option value="easy">Easy Mode</option>
+            <option value="medium">Medium Mode</option>
+            <option value="hard" selected>Unbeatable AI</option>
+        </select>
+
+        <button class="btn" onclick="newGame()">
+            ↻ New Game
+        </button>
+
+        <button class="btn" onclick="resetScores()">
+            Reset Scores
+        </button>
+
+    </div>
+
+    <p class="footer">
+        Human vs Artificial Intelligence<br>
+        Think Smart. Play Smarter.
+    </p>
+
+</div>
+
+<script>
+
+const cells = document.querySelectorAll(".cell");
+const statusText = document.getElementById("status");
+
+let board = ["","","","","","","","",""];
+let gameActive = true;
+
+let humanScore = 0;
+let aiScore = 0;
+let drawScore = 0;
+
+const human = "X";
+const ai = "O";
+
+const winningPatterns = [
+    [0,1,2],
+    [3,4,5],
+    [6,7,8],
+    [0,3,6],
+    [1,4,7],
+    [2,5,8],
+    [0,4,8],
+    [2,4,6]
+];
+
+cells.forEach(cell => {
+
+    cell.addEventListener("click", () => {
+
+        const index = Number(cell.dataset.index);
+
+        if (!gameActive || board[index] !== "") return;
+
+        makeMove(index, human);
+
+        if (gameActive) {
+            statusText.textContent = "AI is thinking...";
+            setTimeout(aiMove, 450);
+        }
+
+    });
+
+});
+
+function makeMove(index, player) {
+
+    board[index] = player;
+    cells[index].textContent = player;
+
+    cells[index].classList.add(
+        player === "X" ? "x-color" : "o-color"
+    );
+
+    cells[index].disabled = true;
+
+    checkGame();
+}
+
+function checkWinner(b, player) {
+
+    return winningPatterns.some(pattern =>
+        pattern.every(index => b[index] === player)
+    );
+}
+
+function checkGame() {
+
+    for (let pattern of winningPatterns) {
+
+        if (pattern.every(index => board[index] === human)) {
+            endGame("You win! 🎉", human, pattern);
+            return;
+        }
+
+        if (pattern.every(index => board[index] === ai)) {
+            endGame("AI wins! 🤖", ai, pattern);
+            return;
+        }
+
+    }
+
+    if (!board.includes("")) {
+
+        gameActive = false;
+        drawScore++;
+        updateScores();
+
+        statusText.textContent = "It's a Draw! 🤝";
+        return;
+    }
+
+    statusText.textContent =
+        board.filter(Boolean).length % 2 === 1
+        ? "AI's turn..."
+        : "Your turn! Make your move.";
+}
+
+function endGame(message, winner, pattern) {
+
+    gameActive = false;
+
+    pattern.forEach(index => {
+        cells[index].classList.add("win");
+    });
+
+    if (winner === human) humanScore++;
+    else aiScore++;
+
+    updateScores();
+
+    statusText.textContent = message;
+}
+
+function updateScores() {
+
+    document.getElementById("humanScore").textContent = humanScore;
+    document.getElementById("aiScore").textContent = aiScore;
+    document.getElementById("drawScore").textContent = drawScore;
+}
+
+function aiMove() {
+
+    if (!gameActive) return;
+
+    let move;
+
+    const difficulty =
+        document.getElementById("difficulty").value;
+
+    if (difficulty === "easy") {
+
+        move = randomMove();
+
+    } else if (difficulty === "medium") {
+
+        move = mediumMove();
+
+    } else {
+
+        move = bestMove();
+
+    }
+
+    if (move !== undefined) {
+        makeMove(move, ai);
+    }
+}
+
+function randomMove() {
+
+    const available = board
+        .map((value, index) => value === "" ? index : null)
+        .filter(value => value !== null);
+
+    return available[
+        Math.floor(Math.random() * available.length)
+    ];
+}
+
+function mediumMove() {
+
+    for (let i = 0; i < 9; i++) {
+
+        if (board[i] === "") {
+
+            board[i] = ai;
+
+            if (checkWinner(board, ai)) {
+                board[i] = "";
+                return i;
+            }
+
+            board[i] = "";
+        }
+
+    }
+
+    for (let i = 0; i < 9; i++) {
+
+        if (board[i] === "") {
+
+            board[i] = human;
+
+            if (checkWinner(board, human)) {
+                board[i] = "";
+                return i;
+            }
+
+            board[i] = "";
+        }
+
+    }
+
+    return randomMove();
+}
+
+function minimax(b, depth, isMaximizing) {
+
+    if (checkWinner(b, ai)) return 10 - depth;
+
+    if (checkWinner(b, human)) return depth - 10;
+
+    if (!b.includes("")) return 0;
+
+    if (isMaximizing) {
+
+        let best = -Infinity;
+
+        for (let i = 0; i < 9; i++) {
+
+            if (b[i] === "") {
+
+                b[i] = ai;
+
+                best = Math.max(
+                    best,
+                    minimax(b, depth + 1, false)
+                );
+
+                b[i] = "";
+            }
+
+        }
+
+        return best;
+
+    } else {
+
+        let best = Infinity;
+
+        for (let i = 0; i < 9; i++) {
+
+            if (b[i] === "") {
+
+                b[i] = human;
+
+                best = Math.min(
+                    best,
+                    minimax(b, depth + 1, true)
+                );
+
+                b[i] = "";
+            }
+
+        }
+
+        return best;
+    }
+}
+
+function bestMove() {
+
+    let bestScore = -Infinity;
+    let move;
+
+    for (let i = 0; i < 9; i++) {
+
+        if (board[i] === "") {
+
+            board[i] = ai;
+
+            let score = minimax(board, 0, false);
+
+            board[i] = "";
+
+            if (score > bestScore) {
+                bestScore = score;
+                move = i;
+            }
+
+        }
+
+    }
+
+    return move;
+}
+
+function newGame() {
+
+    board = ["","","","","","","","",""];
+    gameActive = true;
+
+    cells.forEach(cell => {
+
+        cell.textContent = "";
+        cell.disabled = false;
+
+        cell.classList.remove(
+            "win", "x-color", "o-color"
+        );
+
+    });
+
+    statusText.textContent = "Your turn! Make your move.";
+}
+
+function resetScores() {
+
+    humanScore = 0;
+    aiScore = 0;
+    drawScore = 0;
+
+    updateScores();
+    newGame();
+}
+
+</script>
+
+</body>
+</html>
